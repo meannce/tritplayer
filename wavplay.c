@@ -2,6 +2,10 @@
 #include <stdint.h>
 #include <string.h>
 
+uint32_t read_u32_le (const unsigned char *p) {
+  return p[0] + ((uint32_t)p[1] << 8) + ((uint32_t)p[2] << 16) + ((uint32_t)p[3] << 24);
+}
+
 int main(int argc, char *argv[]) {
   // static 12-element array = 12 bytes
   unsigned char buffer[12];
@@ -20,7 +24,7 @@ int main(int argc, char *argv[]) {
   // RIFF container must be 12 bytes
   size_t read = fread(buffer, 1, 12, fptr);
     if (read == 12) {
-      uint32_t filesize = buffer[4] + ((uint32_t)buffer[5] << 8) + ((uint32_t)buffer[6] << 16) + ((uint32_t)buffer[7] << 24); // << 8 = 256, 16 = 256*256, etc...
+      uint32_t filesize = read_u32_le(buffer + 4);
 
       fprintf(stderr, "%.4s\n", buffer);     // "RIFF" - first 4 bytes of the array
       fprintf(stderr, "%.4s\n", buffer + 8); // "WAVE" - after 8 bytes, the 4 bytes of the array
@@ -29,7 +33,7 @@ int main(int argc, char *argv[]) {
       unsigned char chunk_header[8];
 
       while (fread(chunk_header, 1, 8, fptr) == 8) {
-        uint32_t chunk_size = chunk_header[4] + ((uint32_t)chunk_header[5] << 8) + ((uint32_t)chunk_header[6] << 16) + ((uint32_t)chunk_header[7] << 24);
+        uint32_t chunk_size = read_u32_le(chunk_header + 4);
         if (memcmp(chunk_header, "fmt ", 4) == 0) {
           fprintf(stderr, "%u\n", chunk_size);
           break;
@@ -42,7 +46,7 @@ int main(int argc, char *argv[]) {
       read = fread(fmt, 1, 16, fptr);
       if (read == 16) {
         uint16_t channels = fmt[2] + ((uint16_t)fmt[3] << 8);
-        uint32_t sample_rate = fmt[4] + ((uint32_t)fmt[5] << 8) + ((uint32_t)fmt[6] << 16) + ((uint32_t)fmt[7] << 24);
+        uint32_t sample_rate = read_u32_le(fmt + 4);
         uint16_t bit_depth = fmt[14] + ((uint16_t)fmt[15] << 8);
 
         fprintf(stderr, "Channels: %u\n", channels);
@@ -52,7 +56,7 @@ int main(int argc, char *argv[]) {
 
       unsigned char data[8];
       while (fread(data, 1, 8, fptr) == 8) {
-        uint32_t chunk_size = data[4] + ((uint32_t)data[5] << 8) + ((uint32_t)data[6] << 16) + ((uint32_t)data[7] << 24);
+        uint32_t chunk_size = read_u32_le(data + 4);
         if (memcmp(data, "data", 4) == 0) {
           fprintf(stderr, "%u\n", chunk_size);
           break;
