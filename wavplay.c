@@ -6,6 +6,10 @@ uint32_t read_u32_le (const unsigned char *p) {
   return p[0] + ((uint32_t)p[1] << 8) + ((uint32_t)p[2] << 16) + ((uint32_t)p[3] << 24);
 }
 
+uint16_t read_u16_le (const unsigned char *p) {
+  return p[0] + ((uint16_t)p[1] << 8);
+}
+
 int main(int argc, char *argv[]) {
   // static 12-element array = 12 bytes
   unsigned char buffer[12];
@@ -45,9 +49,9 @@ int main(int argc, char *argv[]) {
       unsigned char fmt[16];
       read = fread(fmt, 1, 16, fptr);
       if (read == 16) {
-        uint16_t channels = fmt[2] + ((uint16_t)fmt[3] << 8);
+        uint16_t channels = read_u16_le(fmt + 2);
         uint32_t sample_rate = read_u32_le(fmt + 4);
-        uint16_t bit_depth = fmt[14] + ((uint16_t)fmt[15] << 8);
+        uint16_t bit_depth = read_u16_le(fmt + 14);
 
         fprintf(stderr, "Channels: %u\n", channels);
         fprintf(stderr, "Sample Rate: %u\n", sample_rate);
